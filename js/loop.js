@@ -13,7 +13,7 @@ function tick(ts) {
     return;
   }
 
-  const dt = ts - lastTs;
+  const dt = Math.min(ts - lastTs, 100);
   lastTs = ts;
   requestAnimationFrame(tick);
 
@@ -43,9 +43,7 @@ function stepBoard(board, dt) {
   board.dropTimer += dt;
   if (board.dropTimer >= interval) {
     board.dropTimer = 0;
-    if (!tryMove(board, 0, 1)) {
-      board.lockTimer += interval;
-    }
+    tryMove(board, 0, 1);
   }
 
   if (isGrounded(board)) {
@@ -57,7 +55,10 @@ function stepBoard(board, dt) {
       }
     }
   } else {
-    board.lockTimer = Math.max(0, board.lockTimer);
+    // 공중에 떠 있는 동안에는 고정 타이머를 초기화한다.
+    // (이전에는 바닥에 닿을 때마다 interval까지 이중으로 더해져
+    //  LOCK_DELAY보다 훨씬 빨리 고정되는 문제가 있었다.)
+    board.lockTimer = 0;
   }
 
   if (App.mode === 'online' && board.id === 'p1') {

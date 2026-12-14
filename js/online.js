@@ -156,26 +156,54 @@ function setupOnlineConn(conn, statusEl, onOpen) {
   });
 }
 
+// 상대가 보낸 데이터는 그대로 믿지 않는다. 형태가 깨진 스냅샷이 들어오면
+// 렌더링이 예외로 멈추므로, 보드 크기와 셀 값, 현재 블록을 검증한 뒤 반영한다.
+function isValidGrid(grid) {
+  if (!Array.isArray(grid) || grid.length !== ROWS) {
+    return false;
+  }
+  return grid.every(function (row) {
+    return Array.isArray(row) && row.length === COLS && row.every(function (cell) {
+      return cell === null || PIECE_TYPES.indexOf(cell) !== -1 || cell === 'G';
+    });
+  });
+}
+
+function isValidCurrent(current) {
+  if (current === null) {
+    return true;
+  }
+  return !!current &&
+    PIECE_TYPES.indexOf(current.type) !== -1 &&
+    Number.isInteger(current.rot) && current.rot >= 0 && current.rot < 4 &&
+    Number.isFinite(current.x) && Number.isFinite(current.y);
+}
+
 function handleOnlineMessage(msg) {
+  if (!msg || typeof msg.type !== 'string') {
+    return;
+  }
   if (msg.type === 'start') {
-    App.itemsEnabled = msg.itemsEnabled;
+    App.itemsEnabled = !!msg.itemsEnabled;
     startGame('online', App.itemsEnabled, false);
   } else if (msg.type === 'snap') {
     const rb = App.boards.p2;
-    if (!rb) {
+    if (!rb || !isValidGrid(msg.grid) || !isValidCurrent(msg.current)) {
       return;
     }
     rb.grid = msg.grid;
     rb.current = msg.current;
-    rb.score = msg.score;
+    rb.score = Number.isFinite(msg.score) && msg.score >= 0 ? msg.score : rb.score;
     const el = document.getElementById('scoreP2');
     if (el) {
-      el.textContent = msg.score;
+      el.textContent = rb.score;
     }
   } else if (msg.type === 'garbage') {
-    addGarbageLines(App.boards.p1, msg.count);
+    if (App.boards.p1) {
+      addGarbageLines(App.boards.p1, msg.count);
+    }
   } else if (msg.type === 'item') {
-    if (msg.item !== 'shield') {
+    if (ITEM_TYPES.indexOf(msg.item) !== -1 && msg.item !== 'shield' && App.boards.p1) {
       applyItemEffect(msg.item, App.boards.p1);
     }
   } else if (msg.type === 'gameover') {
