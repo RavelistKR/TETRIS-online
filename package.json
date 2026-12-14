@@ -1,0 +1,9 @@
+{
+  "name": "tetris-online",
+  "private": true,
+  "description": "Classic block puzzle: solo, local versus, item mode, and online versus (PeerJS).",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "for f in js/*.js; do node --check \"$f\" || exit 1; done"
+  }
+}

@@ -64,6 +64,10 @@ const KICK_OFFSETS = [[0, 0], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1], [-2, 
 const LOCK_DELAY = 500;
 const MAX_LOCK_RESETS = 15;
 const BASE_DROP_MS = 900;
+// 좌우 이동 자동 반복: 키를 누른 뒤 DAS_MS가 지나면 ARR_MS 간격으로 반복 이동한다.
+// 운영체제의 키 반복 설정에 조작감이 좌우되지 않도록 게임 안에서 직접 처리한다.
+const DAS_MS = 150;
+const ARR_MS = 35;
 
 const ITEM_TYPES = ['bomb', 'attack', 'shield', 'slow', 'fog'];
 const ITEM_ICON = { bomb: '💣', attack: '⚔️', shield: '🛡️', slow: '🐌', fog: '🌫️' };

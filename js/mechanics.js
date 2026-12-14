@@ -15,6 +15,8 @@ function createBoard(playerId, opts) {
     bag: [],
     score: 0,
     lines: 0,
+    combo: -1,
+    backToBack: false,
     level: 1,
     dropInterval: BASE_DROP_MS,
     dropTimer: 0,
@@ -134,6 +136,9 @@ function holdPiece(board) {
     };
     board.lockTimer = 0;
     board.lockResets = 0;
+    if (collides(board, board.current.cells, board.current.x, board.current.y)) {
+      board.gameOver = true;
+    }
   }
 }
 
@@ -151,6 +156,8 @@ function lockPiece(board) {
   const cleared = clearLines(board);
   if (cleared.length > 0) {
     handleLinesCleared(board, cleared.length);
+  } else {
+    board.combo = -1;
   }
 
   if (board.grid[0].some(function (c) { return !!c; })) {
@@ -182,7 +189,22 @@ function clearLines(board) {
 
 function handleLinesCleared(board, n) {
   const scoreTable = { 1: 100, 2: 300, 3: 500, 4: 800 };
-  board.score += (scoreTable[n] || 0) * board.level;
+  let points = (scoreTable[n] || 0) * board.level;
+  // 테트리스(4줄)를 연속으로 성공하면 back-to-back 보너스 1.5배.
+  if (n === 4) {
+    if (board.backToBack) {
+      points = Math.floor(points * 1.5);
+    }
+    board.backToBack = true;
+  } else {
+    board.backToBack = false;
+  }
+  // 줄을 지우지 않고 블록을 고정하면 combo가 끊긴다(lockPiece에서 초기화).
+  board.combo++;
+  if (board.combo > 0) {
+    points += 50 * board.combo * board.level;
+  }
+  board.score += points;
   board.lines += n;
   board.level = 1 + Math.floor(board.lines / 10);
   board.dropInterval = Math.max(120, BASE_DROP_MS - (board.level - 1) * 70);
@@ -204,6 +226,10 @@ function handleLinesCleared(board, n) {
 }
 
 function addGarbageLines(board, count) {
+  count = Math.max(0, Math.min(ROWS, Math.floor(count) || 0));
+  if (count === 0) {
+    return;
+  }
   if (board.shield > 0) {
     board.shield--;
     showToast('방어 성공! 공격을 막았습니다');
